@@ -10,7 +10,8 @@
       "rules.js: triple-with-single includes non-bomb wing alternatives when the cheapest wing breaks a bomb",
       "bot.js: lead and follow evaluation adds a two-turn cost per partially broken bomb group",
       "bot.js: removing one joker from a complete rocket counts as a partially broken bomb group",
-      "bot.js: normal follow considers whole bombs when every plain beat would break a bomb group"
+      "bot.js: normal follow considers whole bombs when every plain beat would break a bomb group",
+      "bot.js: hell lead prefers ordinary safe moves over four-with-two, bombs, rockets, or moves that break another bomb, with safe and full-candidate fallbacks"
     ],
     "runtime_requirement": "Node.js; DSH is not used"
   },

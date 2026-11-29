@@ -414,6 +414,18 @@ test('困难/地狱跟牌不拆王炸，也不为保王炸改拆另一组炸弹'
   }
 })
 
+test('hell lead avoids four-with-two when an ordinary safe play exists, but still allows it to win', () => {
+  const hand = ['BJ', 'S2', 'H2', 'D2', 'SA', 'HA', 'DA', 'CA', 'SK', 'S9', 'S7', 'H7', 'S6', 'H6', 'D6']
+  const action = chooseAction(playView({ hand, difficulty: 'hell' }))
+  assert.equal(action.type, 'play')
+  assert.deepEqual([...action.cards].sort(), ['D6', 'H6', 'H7', 'S6', 'S7'].sort())
+
+  const winningHand = ['SA', 'HA', 'DA', 'CA', 'S4', 'H4', 'S5', 'H5']
+  const winning = chooseAction(playView({ hand: winningHand, difficulty: 'hell' }))
+  assert.equal(winning.type, 'play')
+  assert.equal(classifyMove(winning.cards).type, 'four_two_pairs')
+})
+
 test('hell closes a hand out on a line nothing can answer', () => {
   // 大王 + 小王 + 一张 3, and every card left outside this hand is another 3. The
   // rocket cannot be answered and neither can a single 3, so the hand can be played

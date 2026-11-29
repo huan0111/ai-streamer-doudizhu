@@ -24,7 +24,7 @@ AVATAR_ROIS = {
 }
 
 TABLE_ROIS = {
-    'left': (140, 160, 460, 300),
+    'left': (120, 160, 460, 300),
     'right': (540, 160, 835, 300),
 }
 
@@ -435,6 +435,23 @@ def _split_rank(roi, component):
     return block[:max(1, int(height * 0.58)), :]
 
 
+def merge_rank_components(parts, scale_x, scale_y):
+    merged = []
+    for x, y, width, height in sorted(parts):
+        if merged:
+            previous_x, previous_y, previous_width, previous_height = merged[-1]
+            vertical_overlap = max(0, min(previous_y + previous_height, y + height) - max(previous_y, y))
+            if x - (previous_x + previous_width) <= 2 * scale_x and vertical_overlap >= 0.5 * min(previous_height, height):
+                merged[-1] = [
+                    previous_x, previous_y,
+                    max(previous_width, x + width - previous_x),
+                    max(previous_height, y + height - previous_y),
+                ]
+                continue
+        merged.append([x, y, width, height])
+    return merged
+
+
 def detect_played(image, templates=None):
     templates = templates or load_templates()
     table_templates = load_table_templates()
@@ -455,7 +472,7 @@ def detect_played(image, templates=None):
             sub = roi[gy:gy + gh, gx:gx + gw]
             nonwhite = (~(np.all(sub > 175, axis=2))).astype(np.uint8) * 255
             glyphs, _ = cv2.findContours(nonwhite, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-            group_cards = []
+            parts = []
             for glyph in glyphs:
                 x, y, width, height = cv2.boundingRect(glyph)
                 if not (10 * scale_x <= width <= 60 * scale_x and 22 * scale_y <= height <= 60 * scale_y
@@ -463,15 +480,15 @@ def detect_played(image, templates=None):
                     continue
                 if y > gh * 0.5:
                     continue
+                parts.append([x, y, width, height])
+            for x, y, width, height in merge_rank_components(parts, scale_x, scale_y):
                 crop = _split_rank(sub, (x, y, width, height))
                 if crop.size == 0:
                     continue
                 score, rank = resolve_played_rank(match_table_glyph(crop, templates, table_templates), crop)
                 if rank is None or score < 0.5:
                     continue
-                group_cards.append({'x': gx + x + left, 'y': gy + y + top, 'rank': rank, 'score': round(float(score), 3)})
-            if group_cards:
-                cards.extend(group_cards)
+                cards.append({'x': gx + x + left, 'y': gy + y + top, 'rank': rank, 'score': round(float(score), 3)})
         cards.sort(key=lambda card: card['x'])
         count_est = len(cards)
         if len(cards) >= 2:

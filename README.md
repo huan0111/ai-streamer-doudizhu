@@ -89,7 +89,7 @@ DOUDIZHU_API_KEY=replace_with_your_key
 .venv\Scripts\python.exe mini_selftest.py
 ```
 
-当前为 **276 项自检、0 失败**，另附 52 张脱敏测试图片。上游规则和策略测试为 **38/38 通过**。
+当前为 **291 项自检、0 失败**，另附 58 张脱敏测试图片。上游规则和策略测试为 **39/39 通过**。
 
 **离线自检通过不代表当前电脑已经完成实机兼容验证。** 验证范围见 [验证记录](docs/verification.md)。
 

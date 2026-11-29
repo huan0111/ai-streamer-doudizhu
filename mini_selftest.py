@@ -202,17 +202,26 @@ def bot_engine_cases():
     check('vendor farmer avoids early 2s', '2' not in result['action'].get('ranks', []), str(result['action'].get('ranks')))
     multi_bomb = ['2', '2', 'A', 'A', 'A', 'A', 'Q', 'Q', 'Q', 'Q', '6', '6', '4', '4', '4', '4', '3', '3', '3', '3']
     result = bot_engine('playing', multi_bomb, role='landlord')
-    check('lead uses the smallest whole bomb and a pair instead of breaking other bombs',
-          result['action'].get('ranks') == ['3', '3', '3', '3', '6', '6'], str(result['action'].get('ranks')))
+    check('hell lead prefers an ordinary pair over using a bomb as four-with-two',
+          result['action'].get('ranks') == ['6', '6'], str(result['action'].get('ranks')))
     result = bot_candidates(multi_bomb)
     recommended = next((item for item in result['candidates'] if item['id'] == result.get('recommended')), None)
-    check('official lead remains in candidates even outside local score shortlist',
+    check('official ordinary lead remains in candidates even outside local score shortlist',
           result.get('recommended_source') == 'bot.js' and recommended is not None
-          and recommended['ranks'] == ['3', '3', '3', '3', '6', '6'], str(result.get('recommended')))
+          and recommended['ranks'] == ['6', '6'], str(result.get('recommended')))
     result = bot_engine('playing', strong, role='landlord')
-    check('four with two pairs remains legal when it does not break another bomb',
+    check('hell lead avoids four-with-two-pairs when an ordinary pair is available',
+          result['action'].get('ranks') == ['4', '4'], str(result['action'].get('ranks')))
+    result = bot_engine('playing', ['A', 'A', 'A', 'A', '4', '4', '5', '5'], role='landlord')
+    check('winning with four-with-two-pairs remains legal and preferred',
           result['action'].get('ranks') == ['A', 'A', 'A', 'A', '4', '4', '5', '5']
           and result['action'].get('move', {}).get('type') == 'four_two_pairs', str(result['action'].get('ranks')))
+    lead_hand = ['BJ', '2', '2', '2', 'A', 'A', 'A', 'A', 'K', '9', '7', '7', '6', '6', '6']
+    result = bot_candidates(lead_hand)
+    recommended = next((item for item in result['candidates'] if item['id'] == result.get('recommended')), None)
+    check('live lead hand prefers 666 with 77 and keeps the official action in candidates',
+          result.get('recommended_source') == 'bot.js' and recommended is not None
+          and recommended['ranks'] == ['6', '6', '6', '7', '7'], str(result.get('recommended')))
 
 
 def follow_bomb_wing_cases():
@@ -312,6 +321,12 @@ def played_cases():
         ('outputs/manual_select_test2.png', {'left': ['7', '7'], 'right': []}),
         ('outputs/follow_debug.png', {'left': ['K', 'K'], 'right': []}),
         ('outputs/pre_run2.png', {'left': [], 'right': []}),
+        ('outputs/follow_target_invalid_034032_609416.png', {'left': ['10', '10', '9', '9', '8', '8'], 'right': []}),
+        ('outputs/follow_target_invalid_034352_297445.png', {'left': ['10', '10'], 'right': ['3', '3']}),
+        ('outputs/follow_rejected_011430_193700.png', {'left': [], 'right': ['10', '10', '10', '10']}),
+        ('outputs/hand_unreliable_032657_722329.png', {'left': [], 'right': ['10', '9', '8', '7', '6', '5']}),
+        ('outputs/follow_rejected_060424_895873.png', {'left': [], 'right': ['10']}),
+        ('outputs/selection_unstable_053506_852927.png', {'left': [], 'right': []}),
     ]
     templates = mini_perceive.load_templates()
     for path, expected in cases:
@@ -321,6 +336,11 @@ def played_cases():
         check(f'played {path}', actual == expected, str(actual))
         check(f'played count {path}', all(info['reliable'] and info['count_est'] == len(info['ranks']) for info in played.values()),
               str({seat: info['count_est'] for seat, info in played.items()}))
+
+
+    merged = mini_perceive.merge_rank_components([[0, 0, 12, 30], [10, 0, 16, 30], [40, 0, 19, 30]], 1, 1)
+    check('rank component merge joins touching digits without merging separate cards',
+          merged == [[0, 0, 26, 30], [40, 0, 19, 30]], str(merged))
 
 
 def tuoguan_cases():

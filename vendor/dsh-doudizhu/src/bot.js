@@ -393,7 +393,12 @@ function chooseLead(view, moves, outstanding) {
   }
 
   const safe = view.role === 'landlord' ? remaining.filter((entry) => entry.candidate.move.mainValue < 15) : remaining
-  const pool = safe.length ? safe : remaining
+  const ordinary = view.difficulty === 'hell' ? safe.filter((entry) => {
+    const move = entry.candidate.move
+    if (['four_two', 'four_two_pairs'].includes(move.type) || move.isBomb || move.isRocket) return false
+    return brokenBombCount(view.hand, entry.after) === 0
+  }) : []
+  const pool = ordinary.length ? ordinary : safe.length ? safe : remaining
   return [...pool].sort(
     (left, right) => costOf(left) - costOf(right) || right.candidate.move.size - left.candidate.move.size || left.candidate.move.mainValue - right.candidate.move.mainValue,
   )[0].candidate
