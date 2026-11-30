@@ -244,6 +244,27 @@ function cheapestWithoutBreaking(handIds, moves) {
   )[0]
 }
 
+function breaksExistingGroup(handIds, cardIds) {
+  const held = new Map()
+  const used = new Map()
+  for (const id of handIds) {
+    const value = cardFromId(id)?.value
+    if (value) held.set(value, (held.get(value) || 0) + 1)
+  }
+  for (const id of cardIds) {
+    const value = cardFromId(id)?.value
+    if (value) used.set(value, (used.get(value) || 0) + 1)
+  }
+  return [...used].some(([value, count]) => count < held.get(value))
+}
+
+function isLowCostFollow(view, candidate, beforeTurns) {
+  if (candidate.move.type !== view.target?.type) return false
+  if (candidate.cardIds.some((id) => (cardFromId(id)?.value ?? 0) >= 15)) return false
+  if (breaksExistingGroup(view.hand, candidate.cardIds)) return false
+  return movesToEmpty(removeCards(view.hand, candidate.cardIds)) < beforeTurns
+}
+
 /**
  * Cards this hand can shed without ever giving up the lead: repeatedly take the
  * biggest group that no outstanding card can beat. This is how a strong player
@@ -305,12 +326,19 @@ function choosePlay(view, rand) {
     if (stopper) return play(stopper.cardIds)
   }
 
-  // 3. Farmer partnership. Two farmers win together, so a farmer does not race its
-  //    own partner: it stays out of the way entirely when that partner is nearly
-  //    out, and mostly otherwise unless it is nearly out itself.
+  // 3. Farmer partnership. Let a nearly-out partner through. Otherwise allow
+  //    a low-cost follow that improves the hand, but do not spend high cards,
+  //    break groups, or use a bomb merely to overtake the partner.
   if (mate && view.targetSeat === mate.seat) {
     if (mate.count <= 3) return view.canPass ? PASS : play(cheapest(moves).cardIds)
-    if (movesToEmpty(view.hand) > 2) return view.canPass ? PASS : play(cheapest(moves).cardIds)
+    const beforeTurns = movesToEmpty(view.hand)
+    if (beforeTurns > 2) {
+      if (view.difficulty === 'hell') {
+        const follows = plain.filter((candidate) => isLowCostFollow(view, candidate, beforeTurns))
+        if (follows.length) return play(cheapestWithoutBreaking(view.hand, follows).cardIds)
+      }
+      return view.canPass ? PASS : play(cheapest(moves).cardIds)
+    }
   }
 
   if (view.target) {

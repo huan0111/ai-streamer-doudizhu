@@ -414,6 +414,27 @@ test('困难/地狱跟牌不拆王炸，也不为保王炸改拆另一组炸弹'
   }
 })
 
+test('hell allows a low-cost follow behind a farmer partner without breaking the hand', () => {
+  const target = classifyMove(['S8', 'H8'])
+  const view = (hand, left = 8) => playView({
+    difficulty: 'hell', hand, target, targetSeat: 1, canPass: true, role: 'farmer', landlordSeat: 2,
+    handCounts: [
+      { seat: 0, count: hand.length, role: 'farmer', isBot: true },
+      { seat: 1, count: left, role: 'farmer', isBot: true },
+      { seat: 2, count: 17, role: 'landlord', isBot: true },
+    ],
+  })
+
+  const allowed = chooseAction(view(['BJ', 'S9', 'H9', 'S8', 'S7', 'S6', 'S5', 'S4', 'S3']))
+  assert.equal(allowed.type, 'play')
+  assert.deepEqual([...allowed.cards].sort(), ['H9', 'S9'])
+
+  assert.equal(chooseAction(view(['BJ', 'S2', 'H2', 'S8', 'S7', 'S6', 'S5', 'S4', 'S3'])).type, 'pass')
+  assert.equal(chooseAction(view(['BJ', 'S9', 'H9', 'D9', 'S8', 'S7', 'S6', 'S5', 'S4', 'S3'])).type, 'pass')
+  assert.equal(chooseAction(view(['BJ', 'S9', 'H9', 'S8', 'S7', 'S6', 'S5', 'S4', 'S3'], 3)).type, 'pass')
+  assert.equal(chooseAction(view(['S3', 'S5', 'S6', 'S7', 'S8', 'S9', 'H9'])).type, 'pass')
+})
+
 test('hell lead avoids four-with-two when an ordinary safe play exists, but still allows it to win', () => {
   const hand = ['BJ', 'S2', 'H2', 'D2', 'SA', 'HA', 'DA', 'CA', 'SK', 'S9', 'S7', 'H7', 'S6', 'H6', 'D6']
   const action = chooseAction(playView({ hand, difficulty: 'hell' }))

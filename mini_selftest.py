@@ -173,6 +173,31 @@ def bot_candidates(hand, role='landlord'):
     return json.loads((ROOT / 'outputs' / 'selftest_cand_out.json').read_text(encoding='utf-8'))
 
 
+def low_cost_follow_cases():
+    def decide(hand, left=8):
+        bot = mini_bot.Bot()
+        bot.role = 'farmer'
+        bot.landlord_seat = 'right'
+        counts = dict(bot.counts)
+        counts['left'] = left
+        return bot.bot_decision('playing', hand, role='farmer', target=['8', '8'], target_seat='left',
+                                can_pass=True, counts=counts, mode='candidates')
+
+    result = decide(['BJ', '9', '9', '8', '7', '6', '5', '4', '3'])
+    recommended = next((item for item in result['candidates'] if item['id'] == result.get('recommended')), None)
+    check('hell allows a low-cost pair nine follow behind the partner',
+          result['action'].get('ranks') == ['9', '9'] and result.get('recommended_source') == 'bot.js'
+          and recommended is not None and recommended['ranks'] == ['9', '9'], str(result.get('recommended')))
+    check('high cards cannot overtake the partner',
+          decide(['BJ', '2', '2', '8', '7', '6', '5', '4', '3'])['action'].get('type') == 'pass', '')
+    check('breaking a triple cannot overtake the partner',
+          decide(['BJ', '9', '9', '9', '8', '7', '6', '5', '4', '3'])['action'].get('type') == 'pass', '')
+    check('a nearly out partner is always allowed through',
+          decide(['BJ', '9', '9', '8', '7', '6', '5', '4', '3'], left=3)['action'].get('type') == 'pass', '')
+    check('following is rejected when the remaining hand does not improve',
+          decide(['3', '5', '6', '7', '8', '9', '9'])['action'].get('type') == 'pass', '')
+
+
 def candidate_cases():
     strong = ['BJ', 'LJ', '2', '2', 'A', 'A', 'A', 'A', '10', '10', '9', '7', '5', '5', '4', '4', '3']
     result = bot_candidates(strong)
@@ -1991,6 +2016,7 @@ def main():
     strategy_cases()
     bot_engine_cases()
     follow_bomb_wing_cases()
+    low_cost_follow_cases()
     candidate_cases()
     played_cases()
     alignment_cases()
