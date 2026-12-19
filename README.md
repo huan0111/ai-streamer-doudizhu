@@ -157,3 +157,7 @@ for event in follow_events():
 本项目以 **MIT License** 发布，完整条款见根目录 `LICENSE`，按“现状”提供，不作担保。
 
 本地规则和电脑玩家来自 [`dingchenhui0618-arch/dsh-doudizhu`](https://github.com/dingchenhui0618-arch/dsh-doudizhu)，对应包版本 `0.2.5`，固定在提交 `ed23ffca3b9b50da3c3b4bfd256bb0194ca72545`，许可证为 MIT。完整引擎已打包在 `vendor/dsh-doudizhu/`，保留其 `LICENSE` 和 `THIRD_PARTY_NOTICES.md`。上游规则还包含 Aevi 家庭斗地主的 MIT 授权声明。第三方组件分别遵循各自许可证；来源和本地改动登记见 `vendor/SOURCES.json`。
+
+## 联系作者
+
+有使用反馈、技术问题或合作想法，欢迎发邮件给我：[tanhuan900111@gmail.com](mailto:tanhuan900111@gmail.com)。
